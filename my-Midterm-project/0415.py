@@ -1,47 +1,29 @@
 import yfinance as yf
 import mplfinance as mpf
-
-def plot_mu_candlestick_fixed():
-    symbol = "MU"
-    
-    try:
-        print(f"正在抓取 {symbol} 數據...")
-        # 抓取 6 個月資料
-        df = yf.download(symbol, period="6mo", interval="1d")
-
-        if df.empty:
-            print("抓取失敗。")
-            return
-
-        # --- 【核心修改 1】強制轉換資料型態 ---
-        # 確保 Open, High, Low, Close, Volume 全部位轉為浮點數(float)
-        # 這是為了解決 "must be ALL float or int" 的報錯
-        cols = ['Open', 'High', 'Low', 'Close', 'Volume']
-        for col in cols:
-            df[col] = df[col].astype(float)
-
-        # --- 【核心修改 2】處理多層索引 (如果有的話) ---
-        # 有時候 yf 下載的欄位會變成 ('Open', 'MU') 這種格式
-        # 我們強制把它扁平化成單純的 'Open', 'High'...
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-
-        print("正在生成 K 線圖...")
-        # 繪圖設定
-        mpf.plot(df, 
-                 type='candle', 
-                 style='yahoo', 
-                 title=f'\n{symbol} Candlestick Chart',
-                 mav=(5, 20), 
-                 volume=True, 
-                 tight_layout=True,
-                 figsize=(12, 8))
-
-    except Exception as e:
-        print(f"繪圖出錯，錯誤訊息如下：\n{e}")
-
-# 如果你沒安裝 pandas，記得加上這行
 import pandas as pd
 
+# 定義一個簡單的繪圖函式
+def draw_stock_chart():
+    stock_id = "MU"  # 設定股票代碼為美光
+    
+    print("正在下載美股數據...")
+    # 抓取最近 6 個月的資料
+    data = yf.download(stock_id, period="6mo")
+    
+    # 確保資料格式正確（這步是為了讓 mpf 能讀懂）
+    # 我們只取前五個必要的欄位
+    data = data[['Open', 'High', 'Low', 'Close', 'Volume']]
+    
+    print("生成圖表中...")
+    # 使用 mplfinance 畫圖
+    # mav=(5, 20) 代表 5 日線與 20 日線
+    mpf.plot(data, 
+             type='candle', 
+             style='charles', # 換個風格，看起來沒那麼「預設」
+             title=f'{stock_id} Stock Price',
+             mav=(5, 20), 
+             volume=True)
+
+# 執行程式
 if __name__ == "__main__":
-    plot_mu_candlestick_fixed()
+    draw_stock_chart()
